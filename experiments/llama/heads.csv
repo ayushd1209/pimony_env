@@ -1,0 +1,3 @@
+groups_on_pim,run,layer_cycles,attention_cycles,asleep_cycles,attention_asleep,cpu_l2_misses
+0,llama_pim_v3_o3,3151541,1175813,1135718,0,8067
+8,llama_pim_v3_g8_o3,2788595,802200,1238982,85254,4329

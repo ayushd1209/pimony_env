@@ -1,0 +1,17 @@
+groups_on_pim,run,section,cycles,asleep_cycles
+0,llama_pim_v3_o3,1,336166,187376
+0,llama_pim_v3_o3,2,1175813,0
+0,llama_pim_v3_o3,3,220865,109181
+0,llama_pim_v3_o3,4,10492,-1
+0,llama_pim_v3_o3,5,879684,564779
+0,llama_pim_v3_o3,6,20225,0
+0,llama_pim_v3_o3,7,503366,274383
+0,llama_pim_v3_o3,8,4930,0
+8,llama_pim_v3_g8_o3,1,341325,194751
+8,llama_pim_v3_g8_o3,2,802200,85254
+8,llama_pim_v3_g8_o3,3,222446,112885
+8,llama_pim_v3_g8_o3,4,7703,0
+8,llama_pim_v3_g8_o3,5,883422,568815
+8,llama_pim_v3_g8_o3,6,19860,0
+8,llama_pim_v3_g8_o3,7,506599,277277
+8,llama_pim_v3_g8_o3,8,5040,0

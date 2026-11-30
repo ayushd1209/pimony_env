@@ -6,7 +6,7 @@ Three measurements, each by the method of the thesis section named:
 | Measurement | Method | Runs | Output |
 |---|---|---|---|
 | Speedup, OpenBLAS vs `pim.gemv`, O3 and Minor | 6.3, Table 6.2: matmul sections 1, 3, 5, 7; cycles = simTicks / 333 | `llama_blas_v3_<host>`, `llama_pim_v3_<host>` | `speedup.csv` |
-| All attention heads on PIM, O3 | 6.6: the whole layer (sections 1-8), 0 vs all 8 K/V groups on PIM | `llama_pim_v3_o3`, `llama_pim_v3_g8_o3` | `heads.csv`, `heads_sections.csv` |
+| All attention heads on PIM, O3 | 6.6: the whole layer (sections 1-8), 0 vs all 8 K/V groups on PIM | `llama_pim_v3_o3`, `llama_pim_v3_g8_o3` | `heads.csv`, `heads_sections.csv`; `gqa.py` vs GPT-3 |
 | `pim.gemv` vs `pim.dispatch`, 32 commands then wait, O3 | 6.4, Table 6.3: matmul sections, the same MAC commands issued two ways | `llama_pim_v3_o3`, `llama_disp_v3_o3` | `dispatch.csv` |
 
 Hosts as in 6.3: `o3` = O3CPU (default), `minor` = MinorCPU.
@@ -64,6 +64,53 @@ attention; `pim.dispatch` sleeps 120 / 72 / 384 / 192 times (24,576 commands, 32
 The output values are not a check. The Minor baseline prints checksum -16.101431; O3 prints wrong values
 (gem5's O3 `vfredusum` race) with the same matmul instructions as Minor, so its times stand. The PIM runs
 print nothing: PIMony computes no values.
+
+4. **Why heads on PIM gain less than in GPT-3**: attention only, Llama's runs next to the 6.6 GPT-3 runs
+   (`gpt3_hs2_n0_o3`, `gpt3_hs2_n32_o3`).
+   ```
+   python3 experiments/llama/gqa.py
+   ```
+
+## Expected result
+
+Runs of 2026-11-30. `parse.py`:
+
+```
+  o3     OpenBLAS   32,109,515   pim.gemv  1,940,081   speedup  16.55x
+  minor  OpenBLAS   72,259,384   pim.gemv  3,378,353   speedup  21.39x
+
+  0 groups  layer  3,151,541  attention  1,175,813  asleep 1,135,718 (attention         0)  CPU L2 misses 8,067
+  8 groups  layer  2,788,595  attention    802,200  asleep 1,238,982 (attention    85,254)  CPU L2 misses 4,329
+  8 groups vs 0: attention -31.8%, layer -11.5%
+```
+
+All checks as predicted; Minor's section-5 L1 read misses 1,559. `pim.gemv` vs `pim.dispatch` is not
+measured yet: `llama_disp_v3_o3` was stopped (to finish Minor sooner) and has to be run again; `run.sh`
+starts only that run, since the others exist.
+
+The DATE submission (2026-11-30) quotes 16.6x (O3) and 20.8x (Minor). The 20.8x is the earlier code with the
+result gap (`../llama_gap`), sent before the final Minor run finished; the final code gives 21.4x.
+
+`gqa.py`:
+
+```
+       heads on  attention  % layer awake/head L2 misses DRAM rd KiB
+GPT-3  CPU       1,934,445    53.8%     60,451    61,145       5,439
+GPT-3  PIM       1,073,518    39.4%     30,564     2,317         173
+Llama  CPU       1,175,813    37.3%     48,992    27,477       2,527
+Llama  PIM         802,200    28.8%     29,873     1,107          80
+```
+
+Two causes, each about half of the gap (layer -24.2% for GPT-3, -11.5% for Llama):
+
+- Attention is a smaller part of Llama's layer: 37.3% vs 53.8%. With GPT-3's attention gain it would still
+  gain only 16.6%.
+- Attention itself gains less (-31.8% vs -44.5%) because of grouped-query attention. On the CPU, a group's
+  3 q heads run back to back on one K/V, read from DRAM about once (2,527 KiB, the FP32 cache is
+  2,056 KiB): 49.0k cycles per q head against GPT-3's 60.5k, although Llama's heads are larger (128 vs 80).
+  On PIM, both models cost ~30k CPU cycles per q head: staging q and p, fences, read-back, softmax. The CPU
+  sleeps only ~1,800 cycles per `pim.gemv`, so K/V reads are not the cost there, and sharing K/V across
+  a group's q heads would not help.
 
 ## Earlier runs
 
