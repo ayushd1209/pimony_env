@@ -1,0 +1,4 @@
+host,gap0_run,gap_run,gap0_cycles,gap_cycles,change_pct,gap0_speedup,gap_speedup,w13_fetches_gap0,w13_fetches_gap,w13_cycles_gap0,w13_cycles_gap,same_instructions
+minor,llama_pim_gap0_minor,llama_pim_gap_minor,4404183,3397711,-22.85,16.05,20.8,49173,1557,2543857,1522541,True
+o3,llama_pim_gap0_o3,llama_pim_gap_o3,2139535,2140827,0.06,14.96,14.95,6741,1560,984518,987272,True
+o3v61,llama_pim_gap0_o3v61,llama_pim_gap_o3v61,2140550,2143729,0.15,17.84,17.81,6742,1560,984393,983135,True

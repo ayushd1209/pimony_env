@@ -11,6 +11,8 @@ sources stay in `gem5/configs/scratch/progs/` (and `gem5/tests/test-progs/`), on
 | `6.4_granularity` | 6.4 Offload granularity | Table 6.3, Figure 6.3 |
 | `6.5_fence` | 6.5 Cost of pim.fence | Figure 6.4, Table 6.4 |
 | `6.6_overlap` | 6.6 Filling the wait | Figure 6.5 |
+| `llama` | after the thesis: Llama 3.2-3B decode layer, measured as 6.3, 6.6 and 6.4 | `speedup.csv`, `heads.csv`, `dispatch.csv` |
+| `llama_gap` | after the thesis: Llama's W1/W3 results in one L1 set, A/B with a 64 B gap | `ab.csv` |
 
 Every folder works the same way, run from the repo root:
 
