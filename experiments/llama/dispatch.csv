@@ -1,0 +1,3 @@
+issue,run,cycles,asleep_cycles,awake_cycles,waits,macs_sent
+pim.gemv,llama_pim_v3_o3,1940081,1135719,804362,26,
+pim.dispatch,llama_disp_v3_o3,3278589,921686,2356903,768,24576

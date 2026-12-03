@@ -73,7 +73,7 @@ print nothing: PIMony computes no values.
 
 ## Expected result
 
-Runs of 2026-11-30. `parse.py`:
+Runs of 2026-11-30, `llama_disp_v3_o3` of 2026-12-02 (the first was stopped to finish Minor sooner). `parse.py`:
 
 ```
   o3     OpenBLAS   32,109,515   pim.gemv  1,940,081   speedup  16.55x
@@ -82,11 +82,16 @@ Runs of 2026-11-30. `parse.py`:
   0 groups  layer  3,151,541  attention  1,175,813  asleep 1,135,718 (attention         0)  CPU L2 misses 8,067
   8 groups  layer  2,788,595  attention    802,200  asleep 1,238,982 (attention    85,254)  CPU L2 misses 4,329
   8 groups vs 0: attention -31.8%, layer -11.5%
+
+  pim.gemv       1,940,081  asleep 1,135,719  awake   804,362  waits     26
+  pim.dispatch   3,278,589  asleep   921,686  awake 2,356,903  waits    768  MACs sent 24,576
+  pim.dispatch / pim.gemv: 1.69x
+  engines: 32   MACs per engine: 768-768   paused+resumed: 0
+  smallest gap, previous MAC last started -> next MAC arrives: 637 DRAM clk
 ```
 
-All checks as predicted; Minor's section-5 L1 read misses 1,559. `pim.gemv` vs `pim.dispatch` is not
-measured yet: `llama_disp_v3_o3` was stopped (to finish Minor sooner) and has to be run again; `run.sh`
-starts only that run, since the others exist.
+All checks as predicted; Minor's section-5 L1 read misses 1,559. GPT-3 in the thesis (Table 6.3): `pim.dispatch`
+1.80x slower than `pim.gemv`, smallest engine gap 599 DRAM clk.
 
 The DATE submission (2026-11-30) quotes 16.6x (O3) and 20.8x (Minor). The 20.8x is the earlier code with the
 result gap (`../llama_gap`), sent before the final Minor run finished; the final code gives 21.4x.
