@@ -1,0 +1,5 @@
+* text eol=lf
+lsq_comparison.csv -text whitespace=cr-at-eol
+evidence/pim-lq-f2.patch whitespace=-blank-at-eol
+evidence/comparison-inputs.tar.gz binary
+evidence/*/config.ini whitespace=-blank-at-eof

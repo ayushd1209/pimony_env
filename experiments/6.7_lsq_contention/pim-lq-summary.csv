@@ -1,0 +1,12 @@
+region,elapsed_cycles,pim_slot_cycles,avg_pim_entries,max_pim_entries,retired_launches,squashed_launches,mean_residence_cycles,min_residence_cycles,max_residence_cycles,retire_residence_sum_cycles,retire_mean_residence_cycles,squash_residence_sum_cycles,squash_mean_residence_cycles,both_full_guard_ticks,rename_observations,rename_physically_full,rename_lq_test_clears,rename_both_observations,rename_both_physically_full,rename_both_lq_test_clears,iew_observations,iew_physically_full,iew_lq_test_clears,blocked_attempts,blocked_cycles,blocked_loads,blocked_retired_loads,physical_full_attempts,physical_full_cycles,physical_full_loads,physical_full_retired_loads,physical_full_lq_test_clears_attempts,physical_full_lq_test_clears_cycles,physical_full_lq_test_clears_loads,physical_full_lq_test_clears_retired_loads,lq_test_clears_attempts,lq_test_clears_cycles,lq_test_clears_loads,lq_test_clears_retired_loads,otherwise_ready_attempts,otherwise_ready_cycles,otherwise_ready_loads,otherwise_ready_retired_loads
+QKV + scores,1915555,4627,0.0024154879395266644,1,9,1,462.7,20,2292,4607,511.8888888888889,20,20,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+attention context,571289,0,0.0,0,0,0,,,,0,,0,,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+Wo,157615,2743,0.017403165942327825,1,3,2,548.6,1,2108,2739,913,4,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+residual + LN2,7725,0,0.0,0,0,0,,,,0,,0,,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+W1,496362,2376,0.004786828967568025,1,3,0,792,135,2105,2376,792,0,,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+GELU,30720,0,0.0,0,0,0,,,,0,,0,,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+W2,555766,5018,0.009028979822443259,1,10,1,456.1818181818182,3,2104,5015,501.5,3,3,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+residual,2979,0,0.0,0,0,0,,,,0,,0,,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+QKV + attention,2486844,4627,0.0018605911749993165,1,9,1,462.7,20,2292,4607,511.8888888888889,20,20,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+decode layer,3738011,14764,0.003949694102023777,1,25,4,509.1034482758621,1,2292,14737,589.48,27,6.75,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+process including initialization,532086699,14764,2.7747357766595853e-05,1,25,4,509.1034482758621,1,2292,14737,589.48,27,6.75,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0

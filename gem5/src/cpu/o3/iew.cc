@@ -52,6 +52,7 @@
 #include "cpu/o3/fu_pool.hh"
 #include "cpu/o3/limits.hh"
 #include "cpu/timebuf.hh"
+#include "debug/PimLQ.hh"
 #include "debug/Activity.hh"
 #include "debug/Drain.hh"
 #include "debug/IEW.hh"
@@ -969,6 +970,12 @@ IEW::dispatchInsts(ThreadID tid)
             // get full in the IQ.
             toRename->iewUnblock[tid] = false;
 
+            if (debug::PimLQ && ldstQueue.pimResidents(tid) &&
+                inst->isDemandLoadForStats()) {
+                inst->pimLqDenialObserved = true;
+                DPRINTF(PimLQ, "iew %llu %#x %u\n", inst->seqNum,
+                        inst->pcState().instAddr(), ldstQueue.numFreeLoadEntries(tid));
+            }
             ++iewStats.lsqFullEvents;
             break;
         }
@@ -1525,6 +1532,8 @@ IEW::tick()
 
             toRename->iewInfo[tid].freeLQEntries =
                 ldstQueue.numFreeLoadEntries(tid);
+            if (debug::PimLQ && ldstQueue.pimResidents(tid))
+                DPRINTF(PimLQ, "publish %u\n", ldstQueue.pimResidents(tid));
             toRename->iewInfo[tid].freeSQEntries =
                 ldstQueue.numFreeStoreEntries(tid);
 

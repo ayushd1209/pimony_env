@@ -122,6 +122,7 @@ class DynInst : public ExecContext, public RefCounted
 
     /** The sequence number of the instruction. */
     InstSeqNum seqNum = 0;
+    bool pimLqDenialObserved = false;
 
     /** The StaticInst used by this BaseDynInst. */
     const StaticInstPtr staticInst;
@@ -549,6 +550,19 @@ class DynInst : public ExecContext, public RefCounted
     //  Instruction types.  Forward checks to StaticInst object.
     //
     bool isNop()          const { return staticInst->isNop(); }
+    bool isPimLaunchForStats() const
+    {
+        if (opClass() != MemReadOp)
+            return false;
+        const auto name = staticInst->getName();
+        return name == "pim_gemv" || name == "pim_dispatch";
+    }
+    bool isDemandLoadForStats() const
+    {
+        return isLoad() && !isAtomic() && !isInstPrefetch() &&
+            !isDataPrefetch() && !isSquashed() && !isPimLaunchForStats();
+    }
+
     bool isMemRef()       const { return staticInst->isMemRef(); }
     bool isLoad()         const { return staticInst->isLoad(); }
     bool isStore()        const { return staticInst->isStore(); }

@@ -304,6 +304,7 @@ class LSQUnit
 
     /** Returns the number of loads in the LQ. */
     int numLoads() { return loadQueue.size(); }
+    unsigned pimResidents() const { return pimLqResidents; }
 
     /** Returns the number of stores in the SQ. */
     int numStores() { return storeQueue.size(); }
@@ -458,6 +459,7 @@ class LSQUnit
   private:
     /** The LSQUnit thread id. */
     ThreadID lsqID;
+    unsigned pimLqResidents = 0; // Observation only, includes speculative loads.
   public:
     /** The store queue. */
     StoreQueue storeQueue;

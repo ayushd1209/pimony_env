@@ -779,6 +779,7 @@ class LSQ
     int numLoads();
     /** Returns the total number of loads for a single thread. */
     int numLoads(ThreadID tid);
+    unsigned pimResidents(ThreadID tid) const;
 
     /** Returns the total number of stores in the store queue. */
     int numStores();

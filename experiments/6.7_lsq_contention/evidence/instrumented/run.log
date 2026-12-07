@@ -1,0 +1,11 @@
+warn: Base 10 memory/cache size 2GB will be cast to base 2 size 2GiB.
+warn: No dot file generated. Please install pydot to generate the dot file and pdf.
+src/base/statistics.hh:279: warn: One of the stats is a legacy stat. Legacy stat is a stat that does not belong to any statistics::Group. Legacy stat is deprecated.
+src/base/stats/storage.hh:278: warn: Bucket size (4) does not divide range [1:32] into equal-sized buckets. Rounding up.
+src/base/stats/storage.hh:278: warn: Bucket size (4) does not divide range [1:8] into equal-sized buckets. Rounding up.
+src/base/remote_gdb.cc:418: warn: Sockets disabled, not accepting gdb connections
+gem5 version 25.1.0.1
+mem_config: configs/pimony/pimony_mem.json
+workload: configs/scratch/progs/gpt3/gpt3_att
+Beginning BERT layer!
+Exiting @ tick 177184870767 because m5_exit instruction encountered

@@ -1,0 +1,26 @@
+config.ini: byte-identical. Matched all non-host stat values in each of 10 dumps.
+dump  final_tick      elapsed_cycles  active_cycles  instructions  micro_ops  matched_stats
+   1  176577235011         1915555        1783249        855098    1152286           1627
+   2  176767474248          571289         571289        164209     361841           1502
+   3  176819960043          157615          75650        124757     124757           1555
+   4  176822532468            7725           7725         13191      13195           1476
+   5  176987821014          496362         161795        272365     272365           1590
+   6  176998050774           30720          30720        112693     130613           1394
+   7  177183120852          555766         244734        426602     426602           1592
+   8  177184112859            2979           2979          3532       3532           1400
+   9  177184115523               8              8             1          1           1048
+  10  177184870767            2276           2276          5151       5153           1288
+Exiting @ tick 177184870767 because m5_exit instruction encountered
+Raw PimLQ events before PC filtering (entire run):
+  enter           29
+  publish         859
+  retire          25
+  squash          4
+  rename          0
+  rename_both     0
+  both_full       0
+  iew             0
+  victim_retire   0
+Layer: 3738011 cycles, 1972447 instructions, 2485191 micro-ops, 14764 PIM slot-cycles.
+Conventional load admission attempts denied with resident PIM: 0
+Attempts whose LQ gate would clear by freeing resident PIM: 0

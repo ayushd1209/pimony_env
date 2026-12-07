@@ -1,0 +1,223 @@
+--- a/gem5/src/cpu/o3/SConscript
++++ b/gem5/src/cpu/o3/SConscript
+@@ -80,6 +80,7 @@
+     DebugFlag('IQ')
+     DebugFlag('LSQ')
+     DebugFlag('LSQUnit')
++    DebugFlag('PimLQ')
+     DebugFlag('MemDepUnit')
+     DebugFlag('O3CPU')
+     DebugFlag('ROB')
+--- a/gem5/src/cpu/o3/dyn_inst.hh
++++ b/gem5/src/cpu/o3/dyn_inst.hh
+@@ -122,6 +122,7 @@
+ 
+     /** The sequence number of the instruction. */
+     InstSeqNum seqNum = 0;
++    bool pimLqDenialObserved = false;
+ 
+     /** The StaticInst used by this BaseDynInst. */
+     const StaticInstPtr staticInst;
+@@ -549,6 +550,19 @@
+     //  Instruction types.  Forward checks to StaticInst object.
+     //
+     bool isNop()          const { return staticInst->isNop(); }
++    bool isPimLaunchForStats() const
++    {
++        if (opClass() != MemReadOp)
++            return false;
++        const auto name = staticInst->getName();
++        return name == "pim_gemv" || name == "pim_dispatch";
++    }
++    bool isDemandLoadForStats() const
++    {
++        return isLoad() && !isAtomic() && !isInstPrefetch() &&
++            !isDataPrefetch() && !isSquashed() && !isPimLaunchForStats();
++    }
++
+     bool isMemRef()       const { return staticInst->isMemRef(); }
+     bool isLoad()         const { return staticInst->isLoad(); }
+     bool isStore()        const { return staticInst->isStore(); }
+--- a/gem5/src/cpu/o3/iew.cc
++++ b/gem5/src/cpu/o3/iew.cc
+@@ -52,6 +52,7 @@
+ #include "cpu/o3/fu_pool.hh"
+ #include "cpu/o3/limits.hh"
+ #include "cpu/timebuf.hh"
++#include "debug/PimLQ.hh"
+ #include "debug/Activity.hh"
+ #include "debug/Drain.hh"
+ #include "debug/IEW.hh"
+@@ -969,6 +970,12 @@
+             // get full in the IQ.
+             toRename->iewUnblock[tid] = false;
+ 
++            if (debug::PimLQ && ldstQueue.pimResidents(tid) &&
++                inst->isDemandLoadForStats()) {
++                inst->pimLqDenialObserved = true;
++                DPRINTF(PimLQ, "iew %llu %#x %u\n", inst->seqNum,
++                        inst->pcState().instAddr(), ldstQueue.numFreeLoadEntries(tid));
++            }
+             ++iewStats.lsqFullEvents;
+             break;
+         }
+@@ -1525,6 +1532,8 @@
+ 
+             toRename->iewInfo[tid].freeLQEntries =
+                 ldstQueue.numFreeLoadEntries(tid);
++            if (debug::PimLQ && ldstQueue.pimResidents(tid))
++                DPRINTF(PimLQ, "publish %u\n", ldstQueue.pimResidents(tid));
+             toRename->iewInfo[tid].freeSQEntries =
+                 ldstQueue.numFreeStoreEntries(tid);
+ 
+--- a/gem5/src/cpu/o3/lsq.cc
++++ b/gem5/src/cpu/o3/lsq.cc
+@@ -573,6 +573,12 @@
+ }
+ 
+ unsigned
++LSQ::pimResidents(ThreadID tid) const
++{
++    return thread[tid].pimResidents();
++}
++
++unsigned
+ LSQ::numFreeLoadEntries(ThreadID tid)
+ {
+         return thread[tid].numFreeLoadEntries();
+--- a/gem5/src/cpu/o3/lsq.hh
++++ b/gem5/src/cpu/o3/lsq.hh
+@@ -779,6 +779,7 @@
+     int numLoads();
+     /** Returns the total number of loads for a single thread. */
+     int numLoads(ThreadID tid);
++    unsigned pimResidents(ThreadID tid) const;
+ 
+     /** Returns the total number of stores in the store queue. */
+     int numStores();
+--- a/gem5/src/cpu/o3/lsq_unit.cc
++++ b/gem5/src/cpu/o3/lsq_unit.cc
+@@ -47,6 +47,7 @@
+ #include "cpu/o3/dyn_inst.hh"
+ #include "cpu/o3/limits.hh"
+ #include "cpu/o3/lsq.hh"
++#include "debug/PimLQ.hh"
+ #include "debug/Activity.hh"
+ #include "debug/HtmCpu.hh"
+ #include "debug/IEW.hh"
+@@ -342,6 +343,10 @@
+ 
+     assert(!loadQueue.back().valid());
+     loadQueue.back().set(load_inst);
++    if (debug::PimLQ && load_inst->isPimLaunchForStats()) {
++        ++pimLqResidents;
++        DPRINTF(PimLQ, "enter %llu\n", load_inst->seqNum);
++    }
+     load_inst->lqIdx = loadQueue.tail();
+     assert(load_inst->lqIdx > 0);
+     load_inst->lqIt = loadQueue.getIterator(load_inst->lqIdx);
+@@ -755,6 +760,12 @@
+                     inst->lastWakeDependents - inst->firstIssue));
+     }
+ 
++    if (debug::PimLQ && inst->pimLqDenialObserved)
++        DPRINTF(PimLQ, "victim_retire %llu\n", inst->seqNum);
++    if (debug::PimLQ && pimLqResidents && inst->isPimLaunchForStats()) {
++        --pimLqResidents;
++        DPRINTF(PimLQ, "retire %llu\n", inst->seqNum);
++    }
+     loadQueue.front().clear();
+     loadQueue.pop_front();
+ 
+@@ -985,6 +996,10 @@
+             sq_inst->setPimToken(ExecContext::NoPimToken);
+         }
+         // Clear the smart pointer to make sure it is decremented.
++        if (debug::PimLQ && pimLqResidents && sq_inst->isPimLaunchForStats()) {
++            --pimLqResidents;
++            DPRINTF(PimLQ, "squash %llu\n", sq_inst->seqNum);
++        }
+         loadQueue.back().instruction()->setSquashed();
+         loadQueue.back().clear();
+ 
+--- a/gem5/src/cpu/o3/lsq_unit.hh
++++ b/gem5/src/cpu/o3/lsq_unit.hh
+@@ -304,6 +304,7 @@
+ 
+     /** Returns the number of loads in the LQ. */
+     int numLoads() { return loadQueue.size(); }
++    unsigned pimResidents() const { return pimLqResidents; }
+ 
+     /** Returns the number of stores in the SQ. */
+     int numStores() { return storeQueue.size(); }
+@@ -458,6 +459,7 @@
+   private:
+     /** The LSQUnit thread id. */
+     ThreadID lsqID;
++    unsigned pimLqResidents = 0; // Observation only, includes speculative loads.
+   public:
+     /** The store queue. */
+     StoreQueue storeQueue;
+--- a/gem5/src/cpu/o3/rename.cc
++++ b/gem5/src/cpu/o3/rename.cc
+@@ -47,6 +47,7 @@
+ #include "cpu/o3/dyn_inst.hh"
+ #include "cpu/o3/limits.hh"
+ #include "cpu/reg_class.hh"
++#include "debug/PimLQ.hh"
+ #include "debug/Activity.hh"
+ #include "debug/Rename.hh"
+ #include "params/BaseO3CPU.hh"
+@@ -638,6 +639,8 @@
+             if (calcFreeLQEntries(tid) <= 0) {
+                 DPRINTF(Rename, "[tid:%i] Cannot rename due to no free LQ\n",
+                         tid);
++                if (debug::PimLQ && iew_ptr->ldstQueue.pimResidents(tid))
++                    observePimLqDenial(inst, tid, "rename");
+                 source = LQ;
+                 incrFullStat(source);
+                 break;
+@@ -1275,6 +1278,19 @@
+     }
+ }
+ 
++void
++Rename::observePimLqDenial(const DynInstPtr &inst, ThreadID tid, const char *gate)
++{
++    if (!inst->isDemandLoadForStats())
++        return;
++    inst->pimLqDenialObserved = true;
++    DPRINTF(PimLQ, "%s %llu %#x %d %u %d %d %u\n",
++            gate, inst->seqNum, inst->pcState().instAddr(), calcFreeLQEntries(tid),
++            iew_ptr->ldstQueue.numFreeLoadEntries(tid), renameMap[tid]->canRename(inst),
++            inst->isSerializeBefore() && !inst->isSerializeHandled(),
++            inst->numDestRegs(MiscRegClass));
++}
++
+ bool
+ Rename::checkStall(ThreadID tid)
+ {
+@@ -1290,6 +1306,13 @@
+         DPRINTF(Rename,"[tid:%i] Stall: IQ has 0 free entries.\n", tid);
+         ret_val = true;
+     } else if (calcFreeLQEntries(tid) <= 0 && calcFreeSQEntries(tid) <= 0) {
++        if (debug::PimLQ && iew_ptr->ldstQueue.pimResidents(tid)) {
++            DPRINTF(PimLQ, "both_full\n");
++            auto &queue = skidBuffer[tid].empty() ? insts[tid] : skidBuffer[tid];
++            if (!queue.empty() && renameStatus[tid] != Squashing &&
++                renameStatus[tid] != SerializeStall)
++                observePimLqDenial(queue.front(), tid, "rename_both");
++        }
+         DPRINTF(Rename,"[tid:%i] Stall: LSQ has 0 free entries.\n", tid);
+         ret_val = true;
+     } else if (renameStatus[tid] == SerializeStall &&
+--- a/gem5/src/cpu/o3/rename.hh
++++ b/gem5/src/cpu/o3/rename.hh
+@@ -277,6 +277,7 @@
+     void readStallSignals(ThreadID tid);
+ 
+     /** Checks if any stages are telling rename to block. */
++    void observePimLqDenial(const DynInstPtr &inst, ThreadID tid, const char *gate);
+     bool checkStall(ThreadID tid);
+ 
+     /** Gets the number of free entries for a specific thread. */

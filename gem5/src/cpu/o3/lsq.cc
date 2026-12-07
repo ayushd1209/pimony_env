@@ -573,6 +573,12 @@ LSQ::numFreeStoreEntries()
 }
 
 unsigned
+LSQ::pimResidents(ThreadID tid) const
+{
+    return thread[tid].pimResidents();
+}
+
+unsigned
 LSQ::numFreeLoadEntries(ThreadID tid)
 {
         return thread[tid].numFreeLoadEntries();

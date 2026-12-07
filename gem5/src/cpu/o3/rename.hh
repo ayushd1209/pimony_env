@@ -277,6 +277,7 @@ class Rename
     void readStallSignals(ThreadID tid);
 
     /** Checks if any stages are telling rename to block. */
+    void observePimLqDenial(const DynInstPtr &inst, ThreadID tid, const char *gate);
     bool checkStall(ThreadID tid);
 
     /** Gets the number of free entries for a specific thread. */

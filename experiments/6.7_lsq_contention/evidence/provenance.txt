@@ -1,0 +1,10 @@
+gem5 base commit ed427c0e093e86da759ce1e3276ba27039dec89e
+Local modifications from base are in pim-lq-f2.patch.
+Full-system run from power-on. One RISC-V O3 thread. MEM_FIRST. 32 LQ and 32 SQ entries.
+build/RISCV/gem5.opt -d m5out/gpt3_att_o3_f2_lq --debug-flags=PimLQ --debug-file=pim-lq.trace configs/pimony/fs_bert.py o3 configs/scratch/progs/gpt3/gpt3_att
+3d963cfcb41680a46550dfbc4c7fcafaa112bee758e42f379a3f024bc8e9564d configs/scratch/progs/gpt3/gpt3_att
+67129d3aff7d57951d4f3f82de59de78feba2c51bbb6ee4aa7a199afae334f8c configs/pimony/fs_bert.py
+389ae87218473a55ad2aada6fc9aa07ac4533a1987345efd5228cf6b530d18f3 configs/pimony/pimony_mem.json
+f45c90b10f0127eb8d967ee3115435f290c6f7dcc7e8ef69be44b9ae23b93480 ext/dramsim3/PIMony/PIMSim/configs/LPDDR5X_12Gb_x16_8533_pimony.ini
+5d3e99621ce3e75ae8acb21ffc6f8c2364898efc23379717190827e0480c2a95 ext/dramsim3/PIMony/libdramsim3.so
+c14bb6738613cb613c6955f4bb9abe33d199e5640b9cc2f7164ba677b7130ecd ext/dramsim3/PIMony/configs/model_configs/gpt3-2.7B_single_layer.json

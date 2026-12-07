@@ -47,6 +47,7 @@
 #include "cpu/o3/dyn_inst.hh"
 #include "cpu/o3/limits.hh"
 #include "cpu/reg_class.hh"
+#include "debug/PimLQ.hh"
 #include "debug/Activity.hh"
 #include "debug/Rename.hh"
 #include "params/BaseO3CPU.hh"
@@ -638,6 +639,8 @@ Rename::renameInsts(ThreadID tid)
             if (calcFreeLQEntries(tid) <= 0) {
                 DPRINTF(Rename, "[tid:%i] Cannot rename due to no free LQ\n",
                         tid);
+                if (debug::PimLQ && iew_ptr->ldstQueue.pimResidents(tid))
+                    observePimLqDenial(inst, tid, "rename");
                 source = LQ;
                 incrFullStat(source);
                 break;
@@ -1275,6 +1278,19 @@ Rename::readStallSignals(ThreadID tid)
     }
 }
 
+void
+Rename::observePimLqDenial(const DynInstPtr &inst, ThreadID tid, const char *gate)
+{
+    if (!inst->isDemandLoadForStats())
+        return;
+    inst->pimLqDenialObserved = true;
+    DPRINTF(PimLQ, "%s %llu %#x %d %u %d %d %u\n",
+            gate, inst->seqNum, inst->pcState().instAddr(), calcFreeLQEntries(tid),
+            iew_ptr->ldstQueue.numFreeLoadEntries(tid), renameMap[tid]->canRename(inst),
+            inst->isSerializeBefore() && !inst->isSerializeHandled(),
+            inst->numDestRegs(MiscRegClass));
+}
+
 bool
 Rename::checkStall(ThreadID tid)
 {
@@ -1290,6 +1306,13 @@ Rename::checkStall(ThreadID tid)
         DPRINTF(Rename,"[tid:%i] Stall: IQ has 0 free entries.\n", tid);
         ret_val = true;
     } else if (calcFreeLQEntries(tid) <= 0 && calcFreeSQEntries(tid) <= 0) {
+        if (debug::PimLQ && iew_ptr->ldstQueue.pimResidents(tid)) {
+            DPRINTF(PimLQ, "both_full\n");
+            auto &queue = skidBuffer[tid].empty() ? insts[tid] : skidBuffer[tid];
+            if (!queue.empty() && renameStatus[tid] != Squashing &&
+                renameStatus[tid] != SerializeStall)
+                observePimLqDenial(queue.front(), tid, "rename_both");
+        }
         DPRINTF(Rename,"[tid:%i] Stall: LSQ has 0 free entries.\n", tid);
         ret_val = true;
     } else if (renameStatus[tid] == SerializeStall &&

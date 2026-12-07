@@ -47,6 +47,7 @@
 #include "cpu/o3/dyn_inst.hh"
 #include "cpu/o3/limits.hh"
 #include "cpu/o3/lsq.hh"
+#include "debug/PimLQ.hh"
 #include "debug/Activity.hh"
 #include "debug/HtmCpu.hh"
 #include "debug/IEW.hh"
@@ -342,6 +343,10 @@ LSQUnit::insertLoad(const DynInstPtr &load_inst)
 
     assert(!loadQueue.back().valid());
     loadQueue.back().set(load_inst);
+    if (debug::PimLQ && load_inst->isPimLaunchForStats()) {
+        ++pimLqResidents;
+        DPRINTF(PimLQ, "enter %llu\n", load_inst->seqNum);
+    }
     load_inst->lqIdx = loadQueue.tail();
     assert(load_inst->lqIdx > 0);
     load_inst->lqIt = loadQueue.getIterator(load_inst->lqIdx);
@@ -755,6 +760,12 @@ LSQUnit::commitLoad()
                     inst->lastWakeDependents - inst->firstIssue));
     }
 
+    if (debug::PimLQ && inst->pimLqDenialObserved)
+        DPRINTF(PimLQ, "victim_retire %llu\n", inst->seqNum);
+    if (debug::PimLQ && pimLqResidents && inst->isPimLaunchForStats()) {
+        --pimLqResidents;
+        DPRINTF(PimLQ, "retire %llu\n", inst->seqNum);
+    }
     loadQueue.front().clear();
     loadQueue.pop_front();
 
@@ -985,6 +996,10 @@ LSQUnit::squash(const InstSeqNum &squashed_num)
             sq_inst->setPimToken(ExecContext::NoPimToken);
         }
         // Clear the smart pointer to make sure it is decremented.
+        if (debug::PimLQ && pimLqResidents && sq_inst->isPimLaunchForStats()) {
+            --pimLqResidents;
+            DPRINTF(PimLQ, "squash %llu\n", sq_inst->seqNum);
+        }
         loadQueue.back().instruction()->setSquashed();
         loadQueue.back().clear();
 
