@@ -1,0 +1,4 @@
+cpu,control,run,control_run,cycles,control_cycles,fence_cycles,fences_removed,per_fence,share_percent
+o3,_nf,llama_pim_v3_o3,llama_pim_v3_nf_o3,1940081,1786453,153628,5274,29.1,7.9
+o3,_nfd,llama_pim_v3_o3,llama_pim_v3_nfd_o3,1940081,1784302,155779,5248,29.7,8.0
+minor,_nfd,llama_pim_v3_minor,llama_pim_v3_nfd_minor,3378353,2873104,505249,5248,96.3,15.0

@@ -1,3 +1,4 @@
 host,baseline_run,pim_run,baseline_cycles,pim_cycles,speedup
 o3,llama_blas_v3_o3,llama_pim_v3_o3,32109515,1940081,16.55
 minor,llama_blas_v3_minor,llama_pim_v3_minor,72259384,3378353,21.39
+o3v61,llama_blas_v3_o3v61,llama_pim_v3_o3v61,38254988,1948505,19.63

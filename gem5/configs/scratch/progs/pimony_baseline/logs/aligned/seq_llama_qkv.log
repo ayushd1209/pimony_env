@@ -1,0 +1,55 @@
+[1;36mColumns: 1024[0m
+[1;33mreadres scaling 0 gwrite scaling 64[0m
+[2026-12-04 12:58:42.616] [info] Avg read latency = 0.00 cycles, Avg write latency = 0.00 cycles, PIM Tile = 420.64 cycles
+[2026-12-04 12:58:42.616] [info] GEMV done latency = 67503 cycles
+[2026-12-04 12:58:42.616] [info] DRAM CH[0]: AVG BW Util 0.00%
+[2026-12-04 12:58:42.616] [info] DRAM CH[1]: AVG BW Util 0.00%
+[2026-12-04 12:58:42.616] [info] DRAM CH[2]: AVG BW Util 0.00%
+[2026-12-04 12:58:42.616] [info] DRAM CH[3]: AVG BW Util 0.00%
+[2026-12-04 12:58:42.616] [info] DRAM: AVG BW Util 0.00%
+[2026-12-04 12:58:42.616] [info] DRAM total cycles: 67504
+[2026-12-04 12:58:42.616] [info] DRAM total processed memory requests: 11574
+[1;34mTotal energy breakdown[0m
+[1;34mact_energy 1.30217e+07[0m
+[1;34mread_energy 2352[0m
+[1;34mwrite_energy 416155[0m
+[1;34mref_energy 2.67521e+06[0m
+[1;34mrefb_energy -0[0m
+[1;34mgwrite_energy 270950[0m
+[1;34mgact_energy 0[0m
+[1;34mcomp_energy 2.89014e+07[0m
+[1;34mreadres_energy 0[0m
+[1;34mbackground_energy 5.79379e+06[0m
+[1;34mTotal energy breakdown[0m
+[1;34mact_energy 1.29226e+07[0m
+[1;34mread_energy 2352[0m
+[1;34mwrite_energy 414418[0m
+[1;34mref_energy 2.67521e+06[0m
+[1;34mrefb_energy -0[0m
+[1;34mgwrite_energy 270950[0m
+[1;34mgact_energy 0[0m
+[1;34mcomp_energy 2.89014e+07[0m
+[1;34mreadres_energy 0[0m
+[1;34mbackground_energy 5.74718e+06[0m
+[1;34mTotal energy breakdown[0m
+[1;34mact_energy 1.30896e+07[0m
+[1;34mread_energy 1881.6[0m
+[1;34mwrite_energy 414418[0m
+[1;34mref_energy 2.67521e+06[0m
+[1;34mrefb_energy -0[0m
+[1;34mgwrite_energy 270950[0m
+[1;34mgact_energy 0[0m
+[1;34mcomp_energy 2.89014e+07[0m
+[1;34mreadres_energy 0[0m
+[1;34mbackground_energy 5.76933e+06[0m
+[1;34mTotal energy breakdown[0m
+[1;34mact_energy 1.29877e+07[0m
+[1;34mread_energy 1881.6[0m
+[1;34mwrite_energy 413983[0m
+[1;34mref_energy 2.67521e+06[0m
+[1;34mrefb_energy -0[0m
+[1;34mgwrite_energy 270950[0m
+[1;34mgact_energy 0[0m
+[1;34mcomp_energy 2.89014e+07[0m
+[1;34mreadres_energy 0[0m
+[1;34mbackground_energy 5.76328e+06[0m

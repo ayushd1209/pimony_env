@@ -1,0 +1,55 @@
+[1;36mColumns: 1024[0m
+[1;33mreadres scaling 0 gwrite scaling 64[0m
+[2026-12-04 12:58:42.878] [info] Avg read latency = 0.00 cycles, Avg write latency = 0.00 cycles, PIM Tile = 275.87 cycles
+[2026-12-04 12:58:42.878] [info] GEMV done latency = 39332 cycles
+[2026-12-04 12:58:42.878] [info] DRAM CH[0]: AVG BW Util 0.00%
+[2026-12-04 12:58:42.878] [info] DRAM CH[1]: AVG BW Util 0.00%
+[2026-12-04 12:58:42.878] [info] DRAM CH[2]: AVG BW Util 0.00%
+[2026-12-04 12:58:42.878] [info] DRAM CH[3]: AVG BW Util 0.00%
+[2026-12-04 12:58:42.878] [info] DRAM: AVG BW Util 0.00%
+[2026-12-04 12:58:42.878] [info] DRAM total cycles: 39333
+[2026-12-04 12:58:42.878] [info] DRAM total processed memory requests: 6930
+[1;34mTotal energy breakdown[0m
+[1;34mact_energy 7.78753e+06[0m
+[1;34mread_energy 470.4[0m
+[1;34mwrite_energy 249346[0m
+[1;34mref_energy 1.50481e+06[0m
+[1;34mrefb_energy -0[0m
+[1;34mgwrite_energy 90316.8[0m
+[1;34mgact_energy 0[0m
+[1;34mcomp_energy 1.73408e+07[0m
+[1;34mreadres_energy 0[0m
+[1;34mbackground_energy 3.34936e+06[0m
+[1;34mTotal energy breakdown[0m
+[1;34mact_energy 7.84415e+06[0m
+[1;34mread_energy 470.4[0m
+[1;34mwrite_energy 246739[0m
+[1;34mref_energy 1.50481e+06[0m
+[1;34mrefb_energy -0[0m
+[1;34mgwrite_energy 90316.8[0m
+[1;34mgact_energy 0[0m
+[1;34mcomp_energy 1.73408e+07[0m
+[1;34mreadres_energy 0[0m
+[1;34mbackground_energy 3.34745e+06[0m
+[1;34mTotal energy breakdown[0m
+[1;34mact_energy 7.73941e+06[0m
+[1;34mread_energy 940.8[0m
+[1;34mwrite_energy 250214[0m
+[1;34mref_energy 1.50481e+06[0m
+[1;34mrefb_energy -0[0m
+[1;34mgwrite_energy 90316.8[0m
+[1;34mgact_energy 0[0m
+[1;34mcomp_energy 1.73408e+07[0m
+[1;34mreadres_energy 0[0m
+[1;34mbackground_energy 3.36378e+06[0m
+[1;34mTotal energy breakdown[0m
+[1;34mact_energy 7.83849e+06[0m
+[1;34mread_energy 940.8[0m
+[1;34mwrite_energy 247608[0m
+[1;34mref_energy 1.50481e+06[0m
+[1;34mrefb_energy -0[0m
+[1;34mgwrite_energy 90316.8[0m
+[1;34mgact_energy 0[0m
+[1;34mcomp_energy 1.73408e+07[0m
+[1;34mreadres_energy 0[0m
+[1;34mbackground_energy 3.34141e+06[0m

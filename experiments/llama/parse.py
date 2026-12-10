@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """skip: plumbing. Llama 3.2-3B decode layer, final code (v3), from the runs' stats.txt and run.log:
-the speedup (as 6.3), all attention heads on PIM (as 6.6) and pim.gemv vs pim.dispatch (as 6.4), then checks.
+the speedup (as 6.3), all attention heads on PIM (as 6.6), pim.gemv vs pim.dispatch (as 6.4)
+and the fence cost (as 6.5), then checks.
 
 Usage: python3 experiments/llama/parse.py [OUT]   OUT = run dir relative to gem5/, default m5out
 Prints each table once its runs have finished (10 stats blocks) and writes its CSV next to this script.
@@ -15,12 +16,16 @@ sys.path.insert(0, str(HERE.parent))
 from common import M5, PERIOD, blocks, matmul, matmul_sum, total, write_csv  # noqa: E402
 
 BLOCKS = 10                                 # stats dumps of a finished run: 8 sections, timer stop, exit
-HOSTS = ("o3", "minor")
+HOSTS = ("o3", "minor", "o3v61")             # o3v61 = O3 with Minor's vector unit, as 6.3
 BASE, PIM = "llama_blas_v3", "llama_pim_v3"  # + _<host>: CPU baseline, pim.gemv
 G8, DISP = "llama_pim_v3_g8_o3", "llama_disp_v3_o3"
+DISP_W1 = "llama_disp_v3_w1_o3"              # pim.dispatch, 1 command then wait
+NF_O3, NFD_O3, NFD_MINOR = "llama_pim_v3_nf_o3", "llama_pim_v3_nfd_o3", "llama_pim_v3_nfd_minor"   # fence-cost controls
 SECTIONS = range(1, 9)                       # 1 norm + QKV, 2 attention, 3 Wo, 4 residual + norm, 5 W1 + W3, 6 SiLU, 7 W2, 8 residual
 D = "system.cpu.dcache."
 WAITS = "system.workload.inst.quiesce"
+CLEANS = (D + "CleanSharedReq.mshrMisses::total", D + "CleanSharedReq.mshrHits::total")         # pim.fence.cl
+INVALIDATES = (D + "InvalidateReq.mshrMisses::total", D + "InvalidateReq.mshrHits::total")      # pim.fence.inv
 MAC_SENT = re.compile(r"AddTransaction\(PIM\).*\| MAC \|")
 
 
@@ -100,16 +105,67 @@ if ready(f"{PIM}_o3", DISP):
                          capture_output=True, text=True).stdout.strip().splitlines()
     print("  " + "\n  ".join(gap))
 
+# ---- pim.dispatch, 1 command then wait (Table 6.3's last column), O3 ----
+print("\npim.dispatch, 1 command then wait, O3: matmul sections")
+if ready(f"{PIM}_o3", DISP_W1):
+    g = matmul(f"{PIM}_o3")[0]
+    c, a = matmul(DISP_W1)
+    r = {"issue": "pim.dispatch, 1 then wait", "run": DISP_W1, "cycles": c, "asleep_cycles": a, "awake_cycles": c - a,
+         "waits": total(DISP_W1, WAITS), "macs_sent": macs_sent(DISP_W1)}
+    print(f"  {'pim.dispatch':13s} {c:10,d}  asleep {a:9,d}  awake {c - a:9,d}  waits {r['waits']:6,d}  MACs sent {r['macs_sent']:,d}")
+    print(f"  pim.dispatch (1 then wait) / pim.gemv: {c / g:.2f}x")
+    write_csv(HERE / "dispatch_w1.csv", [r])
+
+# ---- Fence cost (6.5's method): matmul cycles of a PIM run minus its control built without fences ----
+print("\nFence cost: matmul sections, PIM run minus its control without fences (_nf: none, _nfd: descriptor cleans kept)")
+CONTROLS = (("o3", "_nf", f"{PIM}_o3", NF_O3), ("o3", "_nfd", f"{PIM}_o3", NFD_O3),
+            ("minor", "_nfd", f"{PIM}_minor", NFD_MINOR))
+
+
+def fences(run):
+    return matmul_sum(run, *CLEANS, *INVALIDATES)
+
+
+if ready(*dict.fromkeys(r for c in CONTROLS for r in c[2:])):
+    rows = []
+    for cpu, kind, on, off in CONTROLS:
+        c_on, c_off = matmul(on)[0], matmul(off)[0]
+        removed = fences(on) - fences(off)
+        rows.append({"cpu": cpu, "control": kind, "run": on, "control_run": off, "cycles": c_on, "control_cycles": c_off,
+                     "fence_cycles": c_on - c_off, "fences_removed": removed, "per_fence": round((c_on - c_off) / removed, 1),
+                     "share_percent": round(100 * (c_on - c_off) / c_on, 1)})
+        r = rows[-1]
+        print(f"  {cpu:5s} {kind:4s} fences on {c_on:10,d}  off {c_off:10,d}  cost {r['fence_cycles']:8,d}"
+              f"  removed {removed:5,d}  per fence {r['per_fence']:5.1f}  share {r['share_percent']:4.1f}%")
+    write_csv(HERE / "fence_cost.csv", rows)
+    print("  fences in the fences-on runs, and the cache operation under one fence:")
+    for run in (f"{PIM}_o3", f"{PIM}_minor"):
+        cl, inv, desc = matmul_sum(run, *CLEANS), matmul_sum(run, *INVALIDATES), total(run, WAITS)
+        lat = matmul_sum(run, D + "CleanSharedReq.mshrMissLatency::total", D + "InvalidateReq.mshrMissLatency::total")
+        miss = matmul_sum(run, D + "CleanSharedReq.mshrMisses::total", D + "InvalidateReq.mshrMisses::total")
+        print(f"  {run:20s} {cl + inv:5,d} = {cl - desc:5,d} input cleans + {desc:2d} descriptor cleans"
+              f" + {inv:5,d} result invalidates   cache op {lat / miss / PERIOD:.1f} cycles")
+    split = []                                                   # Figure 6.4's bars: O3 with _nf, Minor with _nfd
+    for cpu, on, off in (("minor", f"{PIM}_minor", NFD_MINOR), ("o3", f"{PIM}_o3", NF_O3)):
+        (c, a), f = matmul(on), matmul(on)[0] - matmul(off)[0]
+        split.append({"bar": cpu, "run": on, "control": off, "cycles": c, "asleep_cycles": a, "fence_cycles": f,
+                      "other_awake_cycles": c - a - f})
+        print(f"  {cpu:5s} cycles {c:9,d}  asleep {a:9,d}  other awake {c - a - f:9,d}  fences {f:8,d} ({100 * f / c:.1f}%)")
+    write_csv(HERE / "fence_split.csv", split)
+
 # ---- Checks: each run ended by m5_exit, and the PIM runs did exactly the predicted work ----
 # Per run: pim.wait sleeps in sections 1, 3, 5, 7; fences in those sections (6.5's count); section 2's sleeps and fences.
 EXPECT = {f"{PIM}_o3": ((9, 3, 6, 8), 2202, 3072, (0, 0, 0)),          # 26 pim.gemv; 2,176 input + 26 descriptor cleans
           f"{PIM}_minor": ((9, 3, 6, 8), 2202, 3072, (0, 0, 0)),
+          f"{PIM}_o3v61": ((9, 3, 6, 8), 2202, 3072, (0, 0, 0)),
           G8: ((9, 3, 6, 8), 2202, 3072, (48, 1824, 312)),             # + 8 groups x (6 pim.gemv, 228 cleans, 39 invalidates)
-          DISP: ((120, 72, 384, 192), 2176, 0, (0, 0, 0))}             # 24,576 commands / 32; input cleans only
-CLEANS = (D + "CleanSharedReq.mshrMisses::total", D + "CleanSharedReq.mshrHits::total")
-INVALIDATES = (D + "InvalidateReq.mshrMisses::total", D + "InvalidateReq.mshrHits::total")
+          DISP: ((120, 72, 384, 192), 2176, 0, (0, 0, 0)),             # 24,576 commands / 32; input cleans only
+          DISP_W1: ((3840, 2304, 12288, 6144), 2176, 0, (0, 0, 0)),    # every command waited for
+          NF_O3: ((9, 3, 6, 8), 0, 0, (0, 0, 0)),                      # no fences
+          NFD_O3: ((9, 3, 6, 8), 26, 0, (0, 0, 0)),                    # the 26 descriptor cleans only
+          NFD_MINOR: ((9, 3, 6, 8), 26, 0, (0, 0, 0))}
 print("\nChecks")
-for run in [f"{b}_{h}" for h in HOSTS for b in (BASE, PIM)] + [G8, DISP]:
+for run in [f"{b}_{h}" for h in HOSTS for b in (BASE, PIM)] + [G8, DISP, DISP_W1, NF_O3, NFD_O3, NFD_MINOR]:
     if not finished(run):
         print(f"  {run:20s} not finished yet")
         continue

@@ -1,0 +1,3 @@
+bar,run,control,cycles,asleep_cycles,fence_cycles,other_awake_cycles
+minor,llama_pim_v3_minor,llama_pim_v3_nfd_minor,3378353,1151724,505249,1721380
+o3,llama_pim_v3_o3,llama_pim_v3_nf_o3,1940081,1135719,153628,650734

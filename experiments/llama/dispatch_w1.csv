@@ -1,0 +1,2 @@
+issue,run,cycles,asleep_cycles,awake_cycles,waits,macs_sent
+"pim.dispatch, 1 then wait",llama_disp_v3_w1_o3,41691076,26164234,15526842,24576,24576
