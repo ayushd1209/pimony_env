@@ -86,17 +86,25 @@ All instruction tests on all three CPU models:
 docker exec -w /home/pimony/gem5 gem5-container bash configs/pimony/run_validation.sh
 ```
 
-## Raw simulation results (`gem5/m5out`)
+## Raw simulation results
 
-The raw gem5 output behind the thesis numbers (394 run folders, each with
-`stats.txt`, `config.ini` and `run.log`) is not in git because of its size.
-It is stored as one file in the GitHub release `m5out-2026-11-26`. To restore
-it, run these from the folder that contains `pimony_env`:
+The raw outputs behind the numbers are not in git because of their size: `gem5/m5out`
+(601 run folders, each with `stats.txt`, `config.ini` and `run.log`), the `results/`
+folders of the two fence comparisons, `m5out/fig6_1_stock_o3/` and `pimony_aligned/results/`.
+They are stored in the GitHub release `m5out-2026-12-10` (5 files, 4.75 GiB). To restore
+them, run these from inside `pimony_env`:
 
 ```
-gh release download m5out-2026-11-26 --repo ayushd1209/pimony_env
-tar -xzf m5out_results_2026-11-26.tar.gz -C pimony_env/gem5
+gh release download m5out-2026-12-10 -D ../backup_2026-12-10
+(cd ../backup_2026-12-10 && sha256sum -c SHA256SUMS)
+for f in ../backup_2026-12-10/*.tar*; do tar -xf "$f"; done
+R=gem5/tests/test-progs/fence_compare_gpt3/results   # its three gem5.opt were identical, one is stored
+cp $R/gpt3_20261202/sim/gem5.opt $R/gpt3_pad_20261202/sim/
+cp $R/gpt3_20261202/sim/gem5.opt $R/smoke_tiny/sim/
 ```
+
+The older release `m5out-2026-11-26` is the snapshot of 2026-11-26; every run folder in it
+is also in `m5out-2026-12-10`.
 
 ## Citation
 
