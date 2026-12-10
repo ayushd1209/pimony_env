@@ -48,6 +48,7 @@
 #include "cpu/o3/limits.hh"
 #include "cpu/o3/lsq.hh"
 #include "debug/PimLQ.hh"
+#include "debug/PimLQOverlap.hh"
 #include "debug/Activity.hh"
 #include "debug/HtmCpu.hh"
 #include "debug/IEW.hh"
@@ -327,6 +328,36 @@ LSQUnit::insert(const DynInstPtr &inst)
 }
 
 void
+LSQUnit::observeLqOverlapAtInsert(const DynInstPtr &inst)
+{
+    // Called after the new tail is valid, before updating pimLqResidents.
+    if (inst->isPimLaunchForStats()) {
+        DPRINTF(PimLQOverlap, "snapshot %llu %u %u\n", inst->seqNum,
+                loadQueue.size() - 1, pimLqResidents);
+        for (auto &entry : loadQueue) {
+            const auto &prior = entry.instruction();
+            if (prior == inst)
+                break;
+            if (prior->isPimLaunchForStats())
+                continue;
+            const bool demand = !prior->isAtomic() && !prior->isInstPrefetch()
+                                && !prior->isDataPrefetch();
+            entry.overlapObserved = true;
+            DPRINTF(PimLQOverlap, "prior %llu %llu %#x %d %d\n",
+                    inst->seqNum, prior->seqNum, prior->pcState().instAddr(),
+                    demand, prior->isSquashed());
+        }
+    } else if (pimLqResidents) {
+        const bool demand = !inst->isAtomic() && !inst->isInstPrefetch()
+                            && !inst->isDataPrefetch();
+        loadQueue.back().overlapObserved = true;
+        DPRINTF(PimLQOverlap, "admit %llu %#x %d %d %u %u\n",
+                inst->seqNum, inst->pcState().instAddr(), demand,
+                inst->isSquashed(), pimLqResidents, loadQueue.size());
+    }
+}
+
+void
 LSQUnit::insertLoad(const DynInstPtr &load_inst)
 {
     assert(!loadQueue.full());
@@ -343,7 +374,10 @@ LSQUnit::insertLoad(const DynInstPtr &load_inst)
 
     assert(!loadQueue.back().valid());
     loadQueue.back().set(load_inst);
-    if (debug::PimLQ && load_inst->isPimLaunchForStats()) {
+    if (debug::PimLQOverlap)
+        observeLqOverlapAtInsert(load_inst);
+    if ((debug::PimLQ || debug::PimLQOverlap) &&
+        load_inst->isPimLaunchForStats()) {
         ++pimLqResidents;
         DPRINTF(PimLQ, "enter %llu\n", load_inst->seqNum);
     }
@@ -762,7 +796,11 @@ LSQUnit::commitLoad()
 
     if (debug::PimLQ && inst->pimLqDenialObserved)
         DPRINTF(PimLQ, "victim_retire %llu\n", inst->seqNum);
-    if (debug::PimLQ && pimLqResidents && inst->isPimLaunchForStats()) {
+    if (debug::PimLQOverlap && loadQueue.front().overlapObserved)
+        DPRINTF(PimLQOverlap, "load_retire %llu\n", inst->seqNum);
+    if ((debug::PimLQ || debug::PimLQOverlap) && pimLqResidents &&
+        inst->isPimLaunchForStats()) {
+        DPRINTF(PimLQOverlap, "launch_retire %llu\n", inst->seqNum);
         --pimLqResidents;
         DPRINTF(PimLQ, "retire %llu\n", inst->seqNum);
     }
@@ -996,7 +1034,11 @@ LSQUnit::squash(const InstSeqNum &squashed_num)
             sq_inst->setPimToken(ExecContext::NoPimToken);
         }
         // Clear the smart pointer to make sure it is decremented.
-        if (debug::PimLQ && pimLqResidents && sq_inst->isPimLaunchForStats()) {
+        if (debug::PimLQOverlap && loadQueue.back().overlapObserved)
+            DPRINTF(PimLQOverlap, "load_squash %llu\n", sq_inst->seqNum);
+        if ((debug::PimLQ || debug::PimLQOverlap) && pimLqResidents &&
+            sq_inst->isPimLaunchForStats()) {
+            DPRINTF(PimLQOverlap, "launch_squash %llu\n", sq_inst->seqNum);
             --pimLqResidents;
             DPRINTF(PimLQ, "squash %llu\n", sq_inst->seqNum);
         }

@@ -81,6 +81,7 @@ if env['CONF']['BUILD_ISA']:
     DebugFlag('LSQ')
     DebugFlag('LSQUnit')
     DebugFlag('PimLQ')
+    DebugFlag('PimLQOverlap')
     DebugFlag('MemDepUnit')
     DebugFlag('O3CPU')
     DebugFlag('ROB')

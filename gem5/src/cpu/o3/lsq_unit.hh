@@ -105,6 +105,9 @@ class LSQUnit
         bool _valid = false;
 
       public:
+        // Clear on slot reuse. Only the overlap trace reads this observation.
+        bool overlapObserved = false;
+
         ~LSQEntry()
         {
             if (_request != nullptr) {
@@ -122,6 +125,7 @@ class LSQUnit
             }
             _request = nullptr;
             _valid = false;
+            overlapObserved = false;
             _size = 0;
         }
 
@@ -459,6 +463,7 @@ class LSQUnit
   private:
     /** The LSQUnit thread id. */
     ThreadID lsqID;
+    void observeLqOverlapAtInsert(const DynInstPtr &inst);
     unsigned pimLqResidents = 0; // Observation only, includes speculative loads.
   public:
     /** The store queue. */
