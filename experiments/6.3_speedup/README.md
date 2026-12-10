@@ -83,3 +83,9 @@ sections take 2,291,820 cycles (+631, +0.03%), 9.71x instead of 9.70x, with the 
 instructions. The same program run from its old path reproduces the thesis run exactly,
 so the thesis numbers come from the tag `thesis-submitted`. The PIM runs are not affected
 (bare metal: the path never enters the simulated machine).
+
+## GPT-3 host-frequency sensitivity
+
+The [host-frequency experiment](host_frequency/README.md) repeats the GPT-3 OpenBLAS
+and `pim.gemv` comparison on the default O3CPU at 1, 2 and 3 GHz. The host clock
+drives the CPU, caches and interconnect together. PIMony keeps its LPDDR5X clock.

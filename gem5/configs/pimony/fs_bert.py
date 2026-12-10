@@ -7,6 +7,7 @@
 
 import m5
 from m5.objects import *
+import os
 import sys
 
 # --pim-reg-latency=<lat> (default 0ns): taken out of argv so the positional args keep their indices
@@ -21,7 +22,7 @@ sys.argv = [a for a in sys.argv if not a.startswith("--vlen=")]
 
 system = System()
 system.clk_domain = SrcClockDomain()
-system.clk_domain.clock = "3GHz"
+system.clk_domain.clock = os.environ.get("PIMONY_HOST_CLOCK", "3GHz")
 system.clk_domain.voltage_domain = VoltageDomain()
 
 system.mem_mode = "timing"

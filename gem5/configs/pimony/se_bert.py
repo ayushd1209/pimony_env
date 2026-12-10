@@ -29,7 +29,7 @@ sys.argv = [a for a in sys.argv if not a.startswith("--vlen=")]
 
 system = System()
 system.clk_domain = SrcClockDomain()
-system.clk_domain.clock = "3GHz"
+system.clk_domain.clock = os.environ.get("PIMONY_HOST_CLOCK", "3GHz")
 system.clk_domain.voltage_domain = VoltageDomain()
 
 system.mem_mode = "timing"
